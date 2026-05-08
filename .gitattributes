@@ -1,0 +1,6 @@
+* text=auto
+*.php text eol=lf
+*.md text
+*.xml text
+*.yml text
+*.neon text

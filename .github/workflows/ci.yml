@@ -1,0 +1,51 @@
+name: Integración Continua (CI)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  construccion:
+    name: Construcción y Pruebas
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        php-versions: ['8.2', '8.3']
+
+    steps:
+    - name: Descargar código
+      uses: actions/checkout@v4
+
+    - name: Configurar PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ matrix.php-versions }}
+        extensions: mbstring, intl
+        coverage: xdebug
+
+    - name: Validar composer.json y composer.lock
+      run: composer validate --strict
+
+    - name: Cache de paquetes de Composer
+      id: composer-cache
+      uses: actions/cache@v4
+      with:
+        path: vendor
+        key: ${{ runner.os }}-php-${{ hashFiles('**/composer.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-php-
+
+    - name: Instalar dependencias
+      run: composer install --prefer-dist --no-progress
+
+    - name: Ejecutar pruebas unitarias
+      run: composer run-script test
+
+    - name: Ejecutar análisis estático
+      run: composer run-script analyze
+
+    - name: Verificar estilo de código
+      run: composer run-script format -- --dry-run
